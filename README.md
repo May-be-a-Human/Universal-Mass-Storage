@@ -87,3 +87,8 @@ MNT_PATH="/mnt/POCOF1"
 DRIVE_LABEL="POCOF1"
 ```
 *(Existing `/data/openwrt_disk.img` from earlier setups is automatically detected if `/data/ums_disk.img` does not exist.)*
+
+---
+
+## Disclaimer
+This module requires root privileges and modifies your device's USB gadget configuration and virtual `ext4` disk images. Always back up important data and properly unmount the drive on the host before unplugging or resizing. Provided **"as is"** without warranty of any kind under the [MIT License](LICENSE); the author is not responsible for data loss, filesystem corruption, or device issues.
