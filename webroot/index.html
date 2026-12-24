@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Universal USB Storage</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --text: #1c2128;
+    --muted: #57606a;
+    --border: #d0d7de;
+    --accent: #1a7f37;
+    --accent-bg: rgba(26, 127, 55, 0.14);
+    --off: #cf222e;
+    --off-bg: rgba(207, 34, 46, 0.14);
+    --btn: #f6f8fa;
+    --input-bg: #ffffff;
+    --blue: #0969da;
+    --blue-text: #ffffff;
+    --track: #d0d7de;
+    --bar-bg: #eaeef2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --border: #262c36;
+      --accent: #3fb950;
+      --accent-bg: rgba(63, 185, 80, 0.18);
+      --off: #f85149;
+      --off-bg: rgba(248, 81, 73, 0.18);
+      --btn: #21262d;
+      --input-bg: #0d1117;
+      --blue: #58a6ff;
+      --blue-text: #0d1117;
+      --track: #30363d;
+      --bar-bg: #21262d;
+    }
+  }
+  body { margin: 0; padding: 18px; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
+  .tab.active { background: var(--btn); color: var(--text); border-color: var(--blue); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .label { font-size: 15px; font-weight: 600; }
+  .desc { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .on { background: var(--accent-bg); color: var(--accent); }
+  .off { background: var(--off-bg); color: var(--off); }
+  .switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; inset: 0; background: var(--track); border-radius: 30px; transition: .2s; }
+  .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 4px; bottom: 4px; background: #fff; border-radius: 50%; transition: .2s; }
+  input:checked + .slider { background: var(--accent); }
+  input:checked + .slider:before { transform: translateX(22px); }
+  input:disabled + .slider { opacity: 0.4; cursor: not-allowed; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .metric { background: var(--btn); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; }
+  .metric .mval { font-size: 15px; font-weight: 700; color: var(--text); }
+  .metric .mlbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .bar-wrap { height: 8px; border-radius: 999px; background: var(--bar-bg); overflow: hidden; margin-top: 10px; }
+  .bar-fill { height: 100%; background: var(--blue); width: 0%; transition: width .3s; }
+  .bar-fill.green { background: var(--accent); }
+  .stat { font-family: monospace; font-size: 12px; color: var(--muted); white-space: pre-wrap; margin-top: 10px; line-height: 1.5; }
+  .input-row { display: flex; gap: 8px; margin-top: 12px; }
+  input[type="number"], input[type="text"] { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg); color: var(--text); font-size: 15px; }
+  .presets { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--btn); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+  button.primary { padding: 10px 16px; border: none; border-radius: 10px; background: var(--blue); color: var(--blue-text); font-size: 14px; font-weight: 700; cursor: pointer; }
+  button.full { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--btn); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: 0.5; }
+  .msg { font-size: 12px; color: var(--accent); margin-top: 10px; min-height: 16px; white-space: pre-wrap; }
+  .guide-h { font-size: 13px; font-weight: 700; color: var(--text); margin: 12px 0 4px; }
+  .guide-h:first-child { margin-top: 0; }
+  .guide-p { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 0 0 8px; }
+  .guide-ul { margin: 4px 0 8px; padding-left: 18px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .guide-ul li { margin-bottom: 4px; }
+  .warn-box { background: var(--off-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--text); line-height: 1.45; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <h1>Universal USB Storage</h1>
+  <div class="sub" id="subTitle">Detecting device...</div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(0)">Status &amp; Toggle</div>
+    <div class="tab" onclick="switchTab(1)">Storage Size</div>
+    <div class="tab" onclick="switchTab(2)">Guide</div>
+  </div>
+
+  <div id="tab0" class="panel active">
+    <div class="card" id="noImgCard" style="display:none;">
+      <div class="label">Create Virtual USB Drive</div>
+      <div class="desc">
+        No virtual <code>ext4</code> disk image exists yet. Create a sparse image (only consumes real phone storage as files are added).
+      </div>
+      <div class="input-row">
+        <input type="number" id="initGb" min="1" max="2048" value="64" placeholder="Size in GB">
+        <button class="primary" id="createBtn" onclick="createImage()">Create</button>
+      </div>
+      <div id="createMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="label">USB Mass Storage <span id="umsBadge" class="badge off">...</span></div>
+          <div class="desc">OFF restores previous USB mode (e.g. MTP + ADB)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="umsToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="label">Local Phone Mount <span id="localBadge" class="badge off">...</span></div>
+          <div class="desc" id="localDesc">Mount at <code>/mnt/ums_drive</code> for MiXplorer (requires UMS OFF)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="localToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="label">Auto-Enable on Boot <span id="bootBadge" class="badge off">...</span></div>
+          <div class="desc">Automatically switch to UMS after reboot</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="bootToggle">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label" id="driveCardTitle">Virtual USB Flash Drive</div>
+      <div class="grid">
+        <div class="metric"><div class="mval" id="uTotal">--</div><div class="mlbl">Reserved</div></div>
+        <div class="metric"><div class="mval" id="uUsed">--</div><div class="mlbl">Used</div></div>
+        <div class="metric"><div class="mval" id="uFree">--</div><div class="mlbl">Free</div></div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill green" id="usbBar"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Phone Internal Storage (/data)</div>
+      <div class="grid">
+        <div class="metric"><div class="mval" id="mTotal">--</div><div class="mlbl">Total Capacity</div></div>
+        <div class="metric"><div class="mval" id="mUsed">--</div><div class="mlbl">Storage Used</div></div>
+        <div class="metric"><div class="mval" id="mAvail">--</div><div class="mlbl">Available</div></div>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill" id="storageBar"></div></div>
+      <div id="stats" class="stat">Loading...</div>
+      <div id="msg" class="msg"></div>
+    </div>
+
+    <button class="full" onclick="refresh()">Refresh Status</button>
+  </div>
+
+  <div id="tab1" class="panel">
+    <div class="card">
+      <div class="label">Custom Storage Size (GB)</div>
+      <div class="desc" id="resizeDesc">
+        Resize the virtual <code>ext4</code> disk image.<br>
+        <strong>Important:</strong> Unplug USB or unmount on the host before resizing.
+      </div>
+      <div class="grid">
+        <div class="metric"><div class="mval" id="suTotal">--</div><div class="mlbl">Reserved</div></div>
+        <div class="metric"><div class="mval" id="suUsed">--</div><div class="mlbl">Used</div></div>
+        <div class="metric"><div class="mval" id="suFree">--</div><div class="mlbl">Free</div></div>
+      </div>
+      <div class="grid">
+        <div class="metric"><div class="mval" id="sTotal">--</div><div class="mlbl">Phone Total</div></div>
+        <div class="metric"><div class="mval" id="sUsed">--</div><div class="mlbl">Phone Used</div></div>
+        <div class="metric"><div class="mval" id="sAvail">--</div><div class="mlbl">Phone Free</div></div>
+      </div>
+      <div id="sizeInfo" class="stat">Loading...</div>
+      <div class="input-row">
+        <input type="number" id="customGb" min="1" max="2048" placeholder="Size in GB (e.g. 150)">
+        <button class="primary" id="applySizeBtn" onclick="applyResize()">Apply</button>
+      </div>
+      <div class="presets" id="presetChips"></div>
+      <div id="resizeMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="label">Drive Volume Label</div>
+      <div class="desc">
+        Used by routers (<code>/mnt/&lt;Label&gt;</code>), PCs, and TVs as the drive name (1–16 chars, UMS must be OFF).
+      </div>
+      <div class="input-row">
+        <input type="text" id="labelInput" maxlength="16" placeholder="e.g. POCOF1">
+        <button class="primary" id="applyLabelBtn" onclick="applyLabel()">Rename</button>
+      </div>
+      <div id="labelMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="tab2" class="panel">
+    <div class="card">
+      <div class="label">How It Works &amp; Storage Rules</div>
+      <div class="guide-h">1. Dynamic (Sparse) Storage</div>
+      <p class="guide-p">
+        <code id="gImgPath">/data/ums_disk.img</code> is a <strong>sparse</strong> <code>ext4</code> virtual drive. Setting it to 150 GB gives the host a 150 GB limit, but it only consumes real phone space as files are actually added.
+      </p>
+      <ul class="guide-ul">
+        <li><strong>Normal Phone Use:</strong> Yes — you can still use your phone normally with the remaining free space on <code>/data</code>.</li>
+        <li><strong>Shared Pool Limit:</strong> Phone files + Virtual USB files share the same physical <code>/data</code> partition. Always leave enough free space on <code>/data</code> so the total never hits 100%, or writes will fail.</li>
+      </ul>
+
+      <div class="guide-h">2. Copy Files Locally Inside <span id="gDevice">Phone</span> (MiXplorer)</div>
+      <ul class="guide-ul">
+        <li>Turn <strong>USB Mass Storage OFF</strong> (and unplug from router/PC).</li>
+        <li>Turn <strong>Local Phone Mount ON</strong> in the first tab.</li>
+        <li>Open <strong>MiXplorer</strong> &rarr; Left Drawer &rarr; <strong>Root</strong> (<code>/</code>) &rarr; <strong><code>mnt</code></strong> &rarr; <strong id="gLabelCode"><code>UMS_DRIVE</code></strong>.</li>
+        <li><em>Tip:</em> Bookmark <code id="gMntTip">/mnt/ums_drive</code> in MiXplorer so you can recognize and open it in one tap.</li>
+        <li>When done copying, turn <strong>Local Phone Mount OFF</strong> (or turn <strong>USB Mass Storage ON</strong>, which safely auto-unmounts it) and plug back into the router/PC.</li>
+      </ul>
+
+      <div class="guide-h">3. Access While Plugged Into Router (Simultaneous)</div>
+      <ul class="guide-ul">
+        <li><strong>Over Wi-Fi / LAN:</strong> While UMS is ON and plugged into an OpenWrt router (<code id="gMntLan">/mnt/ums_drive</code>), open MiXplorer on your phone and connect to your router IP via <strong>FTP</strong> (fastest for writing) or <strong>SMB</strong> (best for TV/Kodi streaming).</li>
+        <li><strong>Why not local + router together?</strong> USB Mass Storage gives the host exclusive block-level control. Mounting the same <code>ext4</code> image locally on Android and on a router/PC at the same time would corrupt the filesystem.</li>
+      </ul>
+
+      <div class="warn-box">
+        <strong>Safe Unplug &amp; Resize Rule:</strong> Before toggling UMS <strong>OFF</strong> or resizing in the <strong>Storage Size</strong> tab, unmount <code id="gMntWarn">/mnt/ums_drive</code> on the host (or unplug the USB cable after stopping transfers) to avoid filesystem corruption.
+      </div>
+    </div>
+  </div>
+
+<script>
+const MODDIR = "/data/adb/modules/universal-ums";
+let cbIdx = 0;
+
+function run(cmd) {
+  return new Promise((resolve, reject) => {
+    if (typeof ksu === "undefined" || typeof ksu.exec !== "function") {
+      reject(new Error("KernelSU/APatch bridge unavailable"));
+      return;
+    }
+    const cb = "__ksu_cb_" + (++cbIdx);
+    window[cb] = (errno, stdout, stderr) => {
+      delete window[cb];
+      if (errno === 0) resolve((stdout || "").trim());
+      else reject(new Error((stderr || stdout || ("Exit " + errno)).trim()));
+    };
+    ksu.exec(cmd, "{}", cb);
+  });
+}
+
+function switchTab(idx) {
+  document.querySelectorAll(".tab").forEach((el, i) => el.classList.toggle("active", i === idx));
+  document.querySelectorAll(".panel").forEach((el, i) => el.classList.toggle("active", i === idx));
+}
+
+function setMsg(id, t, err = false) {
+  const el = document.getElementById(id);
+  el.style.color = err ? "var(--off)" : "var(--accent)";
+  el.textContent = t;
+}
+
+function setPreset(gb) {
+  document.getElementById("customGb").value = gb;
+}
+
+function fmtGbFromKb(kb) {
+  const n = Number(kb);
+  if (!Number.isFinite(n) || n <= 0) return "--";
+  return (n / (1024 * 1024)).toFixed(1) + " GB";
+}
+
+function renderPresets(totalKb) {
+  const totalGb = Number(totalKb) / (1024 * 1024);
+  const wrap = document.getElementById("presetChips");
+  const candidates = [32, 64, 128, 256, 512, 1024].filter(s => s <= Math.max(256, Math.ceil(totalGb * 1.5)));
+  wrap.innerHTML = "";
+  candidates.forEach(sz => {
+    const chip = document.createElement("div");
+    chip.className = "chip";
+    chip.textContent = sz >= 1024 ? (sz / 1024) + " TB" : sz + " GB";
+    chip.onclick = () => setPreset(sz);
+    wrap.appendChild(chip);
+  });
+}
+
+async function refresh() {
+  try {
+    const out = await run(`${MODDIR}/bin/ums-status.sh`);
+    const map = {};
+    out.split(/\r?\n/).forEach(l => {
+      const i = l.indexOf("=");
+      if (i > 0) map[l.slice(0, i)] = l.slice(i + 1);
+    });
+
+    const dev = map.DEVICE || "Android";
+    const lbl = map.DRIVE_LABEL || "UMS_DRIVE";
+    const mnt = map.MNT_PATH || ("/mnt/" + lbl);
+    const imgExists = map.IMG_EXISTS === "1";
+    const gadgetOk = map.GADGET_OK === "1";
+    const isUms = map.UMS_ACTIVE === "1";
+    const isLocal = map.LOCAL_MNT === "1";
+    const isBoot = map.AUTOSTART === "1";
+
+    document.getElementById("subTitle").textContent =
+      `${dev} · Android ${map.ANDROID_VER || "?"} · Virtual USB Drive (${lbl} / ext4)`;
+    document.getElementById("noImgCard").style.display = imgExists ? "none" : "block";
+
+    // Strict one-toggle rule: only UMS or Local Mount can be enabled at a time
+    document.getElementById("umsToggle").checked = isUms;
+    document.getElementById("umsToggle").disabled = !imgExists || !gadgetOk || (isLocal && !isUms);
+    document.getElementById("umsBadge").textContent = !gadgetOk ? "NO UMS KERNEL" : (isUms ? "ACTIVE" : "OFF");
+    document.getElementById("umsBadge").className = "badge " + (isUms ? "on" : "off");
+
+    document.getElementById("localToggle").checked = isLocal;
+    document.getElementById("localToggle").disabled = !imgExists || (isUms && !isLocal);
+    document.getElementById("localBadge").textContent = isLocal ? "MOUNTED" : "OFF";
+    document.getElementById("localBadge").className = "badge " + (isLocal ? "on" : "off");
+    document.getElementById("localDesc").innerHTML = `Mount at <code>${mnt}</code> for MiXplorer (requires UMS OFF)`;
+
+    document.getElementById("bootToggle").checked = isBoot;
+    document.getElementById("bootBadge").textContent = isBoot ? "ON" : "OFF";
+    document.getElementById("bootBadge").className = "badge " + (isBoot ? "on" : "off");
+
+    document.getElementById("driveCardTitle").textContent = `Virtual USB Flash Drive (${lbl})`;
+    document.getElementById("resizeDesc").innerHTML =
+      `Resize the virtual <code>ext4</code> disk image (<code>${lbl}</code>).<br><strong>Important:</strong> Unplug USB or unmount <code>${mnt}</code> on the host before resizing.`;
+    document.getElementById("applySizeBtn").disabled = !imgExists;
+    document.getElementById("applyLabelBtn").disabled = !imgExists || isUms;
+    if (!document.getElementById("labelInput").value) {
+      document.getElementById("labelInput").value = lbl;
+    }
+
+    // Guide dynamic labels
+    document.getElementById("gImgPath").textContent = map.IMG_PATH || "/data/ums_disk.img";
+    document.getElementById("gDevice").textContent = dev;
+    document.getElementById("gLabelCode").innerHTML = `<code>${lbl}</code>`;
+    document.getElementById("gMntTip").textContent = mnt;
+    document.getElementById("gMntLan").textContent = `/mnt/${lbl}`;
+    document.getElementById("gMntWarn").textContent = `/mnt/${lbl}`;
+
+    // Phone /data metrics
+    const totalStr = fmtGbFromKb(map.DATA_TOTAL_KB);
+    const usedStr = fmtGbFromKb(map.DATA_USED_KB);
+    const availStr = fmtGbFromKb(map.DATA_FREE_KB);
+    ["mTotal", "sTotal"].forEach(id => document.getElementById(id).textContent = totalStr);
+    ["mUsed", "sUsed"].forEach(id => document.getElementById(id).textContent = usedStr);
+    ["mAvail", "sAvail"].forEach(id => document.getElementById(id).textContent = availStr);
+    document.getElementById("storageBar").style.width = map.DATA_PCT || "0%";
+    renderPresets(map.DATA_TOTAL_KB);
+
+    // Virtual drive ext4 metrics
+    if (imgExists && map.EXT4_INFO) {
+      const [tot, used, free] = map.EXT4_INFO.split("|").map(Number);
+      const uPct = tot > 0 ? Math.min(100, (used / tot) * 100).toFixed(1) + "%" : "0%";
+      ["uTotal", "suTotal"].forEach(id => document.getElementById(id).textContent = tot.toFixed(1) + " GB");
+      ["uUsed", "suUsed"].forEach(id => document.getElementById(id).textContent = used.toFixed(2) + " GB");
+      ["uFree", "suFree"].forEach(id => document.getElementById(id).textContent = free.toFixed(1) + " GB");
+      document.getElementById("usbBar").style.width = uPct;
+    } else {
+      ["uTotal", "suTotal", "uUsed", "suUsed", "uFree", "suFree"].forEach(id => document.getElementById(id).textContent = "--");
+      document.getElementById("usbBar").style.width = "0%";
+    }
+
+    const info = `Disk Image: ${map.IMG_PATH} (sparse host usage: ${map.IMG_DU || "0"})`;
+    document.getElementById("stats").textContent =
+      `${info}\nUDC: ${map.UDC_DEV || "none"} · Mode: ${map.GADGET_MODE || "unsupported"}`;
+    document.getElementById("sizeInfo").textContent = info;
+  } catch (e) {
+    setMsg("msg", e.message, true);
+  }
+}
+
+async function createImage() {
+  const val = parseInt(document.getElementById("initGb").value, 10);
+  if (!val || val < 1 || val > 2048) {
+    setMsg("createMsg", "Enter a valid size between 1 and 2048 GB.", true);
+    return;
+  }
+  const btn = document.getElementById("createBtn");
+  btn.disabled = true;
+  setMsg("createMsg", `Creating ${val} GB sparse ext4 image...`);
+  try {
+    const res = await run(`${MODDIR}/bin/ums-create.sh ${val}`);
+    await refresh();
+    setMsg("createMsg", res || `Created ${val} GB image.`);
+  } catch (err) {
+    setMsg("createMsg", err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function applyResize() {
+  const val = parseInt(document.getElementById("customGb").value, 10);
+  if (!val || val < 1 || val > 2048) {
+    setMsg("resizeMsg", "Enter a valid size between 1 and 2048 GB.", true);
+    return;
+  }
+  const btn = document.getElementById("applySizeBtn");
+  btn.disabled = true;
+  setMsg("resizeMsg", `Resizing image to ${val} GB (running e2fsck + resize2fs)...`);
+  try {
+    const res = await run(`${MODDIR}/bin/ums-resize.sh ${val}`);
+    await refresh();
+    setMsg("resizeMsg", res.split("\n").pop() || `Resized to ${val}G.`);
+  } catch (err) {
+    setMsg("resizeMsg", err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function applyLabel() {
+  const lbl = (document.getElementById("labelInput").value || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 16);
+  if (!lbl) {
+    setMsg("labelMsg", "Enter 1-16 alphanumeric, _ or - characters.", true);
+    return;
+  }
+  const btn = document.getElementById("applyLabelBtn");
+  btn.disabled = true;
+  setMsg("labelMsg", `Updating volume label to ${lbl}...`);
+  try {
+    const res = await run(`${MODDIR}/bin/ums-label.sh ${lbl}`);
+    document.getElementById("labelInput").value = lbl;
+    await refresh();
+    setMsg("labelMsg", res || `Updated label to ${lbl}.`);
+  } catch (err) {
+    setMsg("labelMsg", err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+document.getElementById("umsToggle").addEventListener("change", async (e) => {
+  setMsg("msg", e.target.checked ? "Enabling UMS..." : "Restoring previous USB mode...");
+  try {
+    const res = await run(e.target.checked ? `${MODDIR}/bin/ums-on.sh` : `${MODDIR}/bin/ums-off.sh`);
+    await refresh();
+    setMsg("msg", res || (e.target.checked ? "UMS enabled." : "Previous USB mode restored."));
+  } catch (err) {
+    setMsg("msg", err.message, true);
+    await refresh();
+  }
+});
+
+document.getElementById("localToggle").addEventListener("change", async (e) => {
+  setMsg("msg", e.target.checked ? "Mounting locally..." : "Unmounting local mount...");
+  try {
+    const res = await run(e.target.checked ? `${MODDIR}/bin/ums-local-on.sh` : `${MODDIR}/bin/ums-local-off.sh`);
+    await refresh();
+    setMsg("msg", res || "Done.");
+  } catch (err) {
+    setMsg("msg", err.message, true);
+    await refresh();
+  }
+});
+
+document.getElementById("bootToggle").addEventListener("change", async (e) => {
+  try {
+    await run(`echo ${e.target.checked ? 1 : 0} > ${MODDIR}/autostart`);
+    await refresh();
+    setMsg("msg", "Boot autostart " + (e.target.checked ? "enabled." : "disabled."));
+  } catch (err) {
+    setMsg("msg", err.message, true);
+  }
+});
+
+refresh();
+</script>
+</body>
+</html>

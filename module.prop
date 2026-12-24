@@ -1,0 +1,6 @@
+id=universal-ums
+name=Universal USB Mass Storage (UMS)
+version=v1
+versionCode=1
+author=Rohith
+description=Expose a resizable sparse ext4 virtual USB flash drive over USB Mass Storage (ConfigFS/legacy) for routers, PCs, TVs & consoles, with local mount and KSU WebUI.

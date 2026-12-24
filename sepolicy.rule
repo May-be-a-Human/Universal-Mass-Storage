@@ -1,0 +1,3 @@
+allow kernel system_data_root_file file { read write open getattr ioctl lock }
+allow kernel system_data_file file { read write open getattr ioctl lock }
+allow kernel adb_data_file file { read write open getattr ioctl lock }
